@@ -6367,6 +6367,8 @@
   "2d3d7b18b952105e": "エージェントのセッションを再起動",
   "9f8126ae246984b2": "エージェントのセッションが再起動されます",
   "d9bbb9ad8b910a4f": "次のメッセージでエージェントが再起動します。この会話はそのまま残ります。",
+  "287aade09a2e5161": "Hide floating attention assistant",
+  "6f4bdd0ab3f042f1": "Show floating attention assistant",
   "8253bf01dd74b3f5": "ファイルに移動",
   "a98430e73239726f": "プロジェクトを追加",
   "5e80a98bcdfca4b7": "WSL のフォルダーを開く",
@@ -7018,6 +7020,25 @@
   "99020a2649fd8ba8": "GitHub でスターを付けてお知らせください!",
   "0bd1b8f50cb4b363": "GitHub でスターを付ける",
   "a9c009ddc444e832": "閉じる",
+  "3554fbab5a8480ce": "Approval needed",
+  "73cfee9ec713f76d": "Input needed",
+  "24ca3739cac0373e": "Guest request",
+  "ffa6b54a7b47efd7": "Thread failed",
+  "25cda4d42b79077c": "Usage limit reached",
+  "496f4b9a48eba645": "Completed",
+  "301b84288a2014c1": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "7cff97330a2ff4f7": "Open the session to see what it needs from you.",
+  "bf3914df7f3bcfdd": "Summarizing what this session needs…",
   "6df5a5badc04a75a": "このコンピューターは電源がオフです",
   "ae659281075cedc6": "コンピューターが接続されていません",
   "3ad17519c118edf8": "電源を入れ直すか、別のコンピューターを接続してください。",
@@ -8953,6 +8974,10 @@
   "2188eee8f81b0f51": "サブエージェントを開く",
   "b90e87f4b7125237": "詳細",
   "d95c0ec500affcbd": "非表示",
+  "721b7ec1db0a8c74": "Go to session",
+  "9d0cb7088749de2e": "Attention assistant",
+  "3910ca269caf562e": "All caught up. No sessions currently need your attention.",
+  "d432a2b9c4828960": "Hide assistant",
   "a3a757da09429992": "バックグラウンドの作業",
   "cd4d7b3556bc9fdf": "貼り付けた画像のコピーがまだ完了していません。少し待ってからもう一度貼り付けてください。",
   "3a630343c380cc91": "質問への回答にターミナルの出力は追加できません。",
@@ -10259,6 +10284,12 @@
   "de15a761c845d969": "前の一致",
   "0a64b8e3c2f85eed": "次の一致",
   "a5c773ea160bd33a": "検索を閉じる",
+  "494ba524337a71f3": ["Attention assistant: ", ["count"], " pending"],
+  "be6ea971dbec16bd": "Attention assistant",
+  "be6d6bc02a2260e9": "Session attention summary",
+  "b852693338a22c42": "Previous thread",
+  "b9064e54c3136ab4": "Next thread",
+  "f35cd57711981557": "Minimize assistant",
   "4a4f474fd09e90fd": [["machine"], " に移動中"],
   "735861fe5a3126ac": [["machine"], " で継続中"],
   "54636ba8f7b5d514": "このスレッドは制限付きリンク経由でここに移動されました",
@@ -13045,9 +13076,15 @@
   "3e42814d5a07cf27": "リンク",
   "2fa87a620c5db1e0": "プルリクエストをリンク",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " が ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " へのマージを希望しています"
   ],
   "0c29d9cc83d6b7a4": "メンテナーのアクセス設定を保存できませんでした",
@@ -14501,7 +14538,14 @@
   "90084d8fffa782d8": "あなたがリンク",
   "d7ed527e069220cf": "このスレッドから作成",
   "8f6d43742110dd63": "エージェントがリンク",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "にリンク"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "にリンク"
+  ],
   "3b86a20ad2f01d95": "スタックで検出",
   "edd5611a96a67013": "除外済み",
   "3d6039f3e56f6448": "ホストの状態を待っています",
@@ -14533,8 +14577,24 @@
   "4b45e056cfaefaf6": "スレッドから除外",
   "5f029a6440de2840": "リンクされた項目を利用できません",
   "f4c3f09d10b451b3": "スレッドの環境を利用できません。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], " 件リンク済み"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 件オープン"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件リンク済み"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件オープン"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "監視中: チェックの完了、コメントの追加、ブランチの競合が発生するとエージェントが起動します",
   "15a560968264b0ed": "開く",
   "a4e0e1e0bad3dcd8": "リンクされたプルリクエストはありません",
@@ -15185,7 +15245,15 @@
   "e05df18a60c4310e": "共有ポリシー",
   "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
   "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
   "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
   "4105164e21ea3baf": "ホストの電源モニター",
@@ -18212,6 +18280,7 @@
   "4289aa2fe13992f5": "言語",
   "3ac964c639e5b2de": "時刻の形式",
   "6a994710fa6038b8": "アプリ内通知",
+  "fd88fdfcd5a75084": "Floating attention assistant",
   "34e6a30e96e3a25c": "プロジェクトのグループ化",
   "c1ad7ceaf68ebad5": "プロジェクトの並び順",
   "557a6e22489fb58d": "「作業中」セクション",
@@ -18391,6 +18460,7 @@
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "最新",
   "cbf6a6bbc17e75e1": "アプリがフォーカスされているときに、別のスレッドの完了・失敗や、入力・承認の要求をトースト通知で表示します。",
+  "a57fc44afb9b07d6": "Show a draggable assistant that alerts you when threads need attention and summarizes what they need.",
   "83ca942c7163904f": "環境をまたいで同じリポジトリをまとめて表示します。",
   "609da998ca13521e": "サイドバーのプロジェクト選択メニューとコマンドパレットでの表示順です。",
   "b4c541137a76b351": "作業中と監視中のスレッドを「作業中」セクションにまとめます。対応が必要になると受信トレイの先頭に戻ります。「試験的機能」のシンプルなサイドバーには「作業中」セクションはありません。",
@@ -20349,6 +20419,7 @@
   "f1c5283ef348ebb4": "スレッド タイムアウト アクティビティ サイドバー timeout",
   "06fc34ffaa476b64": "通知 サウンド アラート 完了 入力 承認 デスクトップ notification sound",
   "e53926e46882fb86": "通知 トースト ポップアップ 完了 入力 承認 失敗 notification toast",
+  "6a1d1456f0452256": "floating assistant mascot buddy notification summary approval input",
   "5ac8ffe5a0115823": "言語 ロケール 翻訳 english 英語 deutsch ドイツ語 español スペイン語 français フランス語 português ポルトガル語 brasil chinese 中文 中国語 japanese 日本語 korean 한국어 韓国語 russian русский スウェーデン語 swedish svenska ロシア語 sprache idioma langue 语言 言語 언어 язык language",
   "c07429ef849c64c3": "タイムスタンプ 時計 ロケール システム ブラウザー OS 12 時間制 24 時間制 timestamp clock",
   "91e5a5c66217e7d0": "出力 トークン 段落 バッファー 待機 ターン レガシー streaming",
@@ -22504,10 +22575,22 @@
   "99787fcc8906b220": "絵文字",
   "9f218771174cc38d": "モノグラム",
   "d181b3bad4079daa": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックを作成しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックを作成しました"]
+      }
+    ]
   ],
   "e7c9da1231bedb7a": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックの作成を試みました"]
+      }
+    ]
   ],
   "99d5c1ebf7b55fa5": [
     [
@@ -22524,10 +22607,22 @@
     ]
   ],
   "7691b8f075264bbf": [
-    ["count", "plural", { "other": ["T3 ツールを ", ["count"], " 回検索しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールを ", ["count"], " 回検索しました"]
+      }
+    ]
   ],
   "8da6d26f2524bdc3": [
-    ["count", "plural", { "other": ["T3 ツールの検索を ", ["count"], " 回試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールの検索を ", ["count"], " 回試みました"]
+      }
+    ]
   ],
   "0bbbf11cb77ddc50": [
     [
@@ -22602,8 +22697,22 @@
   "a0a40e4f3b7652dd": [["label"], "の項目"],
   "6bfbb7478e35f0f6": "辞書",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" (", { "i": 3, "v": "v" }, " 経由)"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " (",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " 経由)"
+      ]
+    }
   ],
   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
   "215ec8bfe5df602c": "スキルの指示をまだこのメッセージに挿入しています。",

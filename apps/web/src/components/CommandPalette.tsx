@@ -527,6 +527,9 @@ function OpenCommandPaletteDialog(props: {
     setHighlightedItemValue(null);
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
+  const floatingAssistantEnabled = useClientSettings(
+    (settings) => settings.floatingAssistantEnabled,
+  );
   const boringSidebarEnabled = useClientSettings((settings) =>
     settings.labsWarningAccepted ? settings.boringSidebarEnabled : null,
   );
@@ -1883,6 +1886,27 @@ function OpenCommandPaletteDialog(props: {
   }
 
   actionItems.push(...currentThreadActionItems);
+
+  actionItems.push({
+    kind: "action",
+    value: "action:toggle-floating-attention-assistant",
+    searchTerms: [
+      "floating assistant",
+      "attention assistant",
+      "mascot",
+      "buddy",
+      "toggle",
+      "show",
+      "hide",
+    ],
+    title: floatingAssistantEnabled
+      ? gt`Hide floating attention assistant`
+      : gt`Show floating attention assistant`,
+    icon: <BotIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      updateClientSettings({ floatingAssistantEnabled: !floatingAssistantEnabled });
+    },
+  });
 
   actionItems.push({
     kind: "action",

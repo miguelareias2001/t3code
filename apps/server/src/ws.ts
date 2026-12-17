@@ -159,6 +159,7 @@ import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
+import * as ThreadAttentionSummaryService from "./orchestration-v2/ThreadAttentionSummaryService.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
@@ -3347,6 +3348,8 @@ const layerWsRpc = (
         const currentSessionId = currentSession.sessionId;
         const sql = yield* SqlClient.SqlClient;
         const threadManagement = yield* ThreadManagementService.ThreadManagementService;
+        const threadAttentionSummary =
+          yield* ThreadAttentionSummaryService.ThreadAttentionSummaryService;
         const intakeContext = yield* Effect.context<
           | ThreadManagementService.ThreadManagementService
           | ThreadLaunchService.ThreadLaunchService
@@ -3706,6 +3709,17 @@ const layerWsRpc = (
                 (cause) =>
                   new OrchestrationV2GetShellSnapshotError({
                     message: "Failed to load thread link metadata",
+                    cause,
+                  }),
+              ),
+            ),
+          [ORCHESTRATION_V2_WS_METHODS.summarizeAttention]: (input) =>
+            Effect.annotateCurrentSpan("t3.thread_id", input.threadId).pipe(
+              Effect.andThen(threadAttentionSummary.summarize(input)),
+              Effect.mapError(
+                (cause) =>
+                  new OrchestrationV2GetShellSnapshotError({
+                    message: "Failed to summarize thread attention",
                     cause,
                   }),
               ),

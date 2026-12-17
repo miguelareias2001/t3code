@@ -30,6 +30,7 @@ import {
   TranscriptionPostProcessingOutput,
 } from "@t3tools/provider-core/server/textGenerationOperations";
 import {
+  buildAttentionSummaryPrompt,
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
@@ -395,9 +396,27 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
         modelSelection: input.modelSelection,
       });
     });
+  const generateAttentionSummary: ProviderTextGeneration["generateAttentionSummary"] = Effect.fn(
+    "MuseTextGeneration.generateAttentionSummary",
+  )(function* (input) {
+    const generated = yield* runMuseJson({
+      operation: "generateAttentionSummary",
+      ...buildAttentionSummaryPrompt(input),
+      modelSelection: input.modelSelection,
+    });
+    const summary = generated.summary.replace(/\s+/g, " ").trim();
+    if (summary.length === 0) {
+      return yield* new TextGenerationError({
+        operation: "generateAttentionSummary",
+        detail: "Muse Code returned an empty attention summary.",
+      });
+    }
+    return { summary };
+  });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
   return {
+    generateAttentionSummary,
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

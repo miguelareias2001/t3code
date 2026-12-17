@@ -529,6 +529,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
       : []),
+    ...(settings.floatingAssistantEnabled !== DEFAULT_UNIFIED_SETTINGS.floatingAssistantEnabled
+      ? [gt`Floating attention assistant`]
+      : []),
     ...(settings.sidebarProjectGroupingMode !== DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode
       ? [gt`Project Grouping`]
       : []),
@@ -723,6 +726,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,
+      floatingAssistantEnabled: DEFAULT_UNIFIED_SETTINGS.floatingAssistantEnabled,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
       persistComposerContextStrip: DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
@@ -888,6 +892,22 @@ export function GeneralSettingsPanel() {
               checked={settings.inAppNotificationsEnabled}
               onCheckedChange={(checked) => updateSettings({ inAppNotificationsEnabled: checked })}
               aria-label={gt`In-app notifications`}
+            />
+          }
+        />
+        <SettingsRow
+          {...setting("floating-attention-assistant")}
+          description={
+            <T>
+              Show a draggable assistant that alerts you when threads need attention and summarizes
+              what they need.
+            </T>
+          }
+          control={
+            <Switch
+              checked={settings.floatingAssistantEnabled}
+              onCheckedChange={(checked) => updateSettings({ floatingAssistantEnabled: checked })}
+              aria-label={gt`Floating attention assistant`}
             />
           }
         />
