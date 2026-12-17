@@ -8,6 +8,7 @@ import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
 import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
+  buildAttentionSummaryPrompt,
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
@@ -244,7 +245,33 @@ export function fromRunner(
     });
   });
 
+  const generateAttentionSummary: ProviderTextGeneration["generateAttentionSummary"] = Effect.fn(
+    `${name}.generateAttentionSummary`,
+  )(function* (input) {
+    const generated = yield* run({
+      operation: "generateAttentionSummary",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      responseTimeout: input.responseTimeout,
+      ...buildAttentionSummaryPrompt({
+        threadTitle: input.threadTitle,
+        attentionKind: input.attentionKind,
+        context: input.context,
+        locale: input.locale,
+      }),
+    });
+    const summary = generated.summary.replace(/\s+/g, " ").trim();
+    if (summary.length === 0) {
+      return yield* new TextGenerationError({
+        operation: "generateAttentionSummary",
+        detail: `${name} returned an empty attention summary.`,
+      });
+    }
+    return { summary };
+  });
+
   return {
+    generateAttentionSummary,
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

@@ -6587,6 +6587,8 @@
   "2d3d7b18b952105e": "Restart agent session",
   "9f8126ae246984b2": "Agent session will restart",
   "d9bbb9ad8b910a4f": "Your next message restarts the agent. This conversation is kept.",
+  "287aade09a2e5161": "Hide floating attention assistant",
+  "6f4bdd0ab3f042f1": "Show floating attention assistant",
   "8253bf01dd74b3f5": "Go to file",
   "a98430e73239726f": "Add project",
   "5e80a98bcdfca4b7": "Open WSL folder",
@@ -7241,6 +7243,25 @@
   "99020a2649fd8ba8": "Give us a star on GitHub to let us know!",
   "0bd1b8f50cb4b363": "Star on GitHub",
   "a9c009ddc444e832": "Dismiss",
+  "3554fbab5a8480ce": "Approval needed",
+  "73cfee9ec713f76d": "Input needed",
+  "24ca3739cac0373e": "Guest request",
+  "ffa6b54a7b47efd7": "Thread failed",
+  "25cda4d42b79077c": "Usage limit reached",
+  "496f4b9a48eba645": "Completed",
+  "301b84288a2014c1": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "7cff97330a2ff4f7": "Open the session to see what it needs from you.",
+  "bf3914df7f3bcfdd": "Summarizing what this session needs…",
   "6df5a5badc04a75a": "This computer is off",
   "ae659281075cedc6": "No computer connected",
   "3ad17519c118edf8": "Turn it back on, or connect a different computer.",
@@ -8261,7 +8282,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8270,7 +8295,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9300,6 +9329,10 @@
   "2188eee8f81b0f51": "Open subagent",
   "b90e87f4b7125237": "Details",
   "d95c0ec500affcbd": "Hide",
+  "721b7ec1db0a8c74": "Go to session",
+  "9d0cb7088749de2e": "Attention assistant",
+  "3910ca269caf562e": "All caught up. No sessions currently need your attention.",
+  "d432a2b9c4828960": "Hide assistant",
   "a3a757da09429992": "Background work",
   "cd4d7b3556bc9fdf": "The pasted image has not finished copying. Paste again in a moment.",
   "3a630343c380cc91": "Terminal output can't be added to a question answer.",
@@ -10597,6 +10630,12 @@
   "de15a761c845d969": "Previous match",
   "0a64b8e3c2f85eed": "Next match",
   "a5c773ea160bd33a": "Close find",
+  "494ba524337a71f3": ["Attention assistant: ", ["count"], " pending"],
+  "be6ea971dbec16bd": "Attention assistant",
+  "be6d6bc02a2260e9": "Session attention summary",
+  "b852693338a22c42": "Previous thread",
+  "b9064e54c3136ab4": "Next thread",
+  "f35cd57711981557": "Minimize assistant",
   "4a4f474fd09e90fd": ["Moving to ", ["machine"]],
   "735861fe5a3126ac": ["Continues on ", ["machine"]],
   "54636ba8f7b5d514": "This thread was moved here over a limited link",
@@ -13403,7 +13442,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15076,7 +15125,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15108,10 +15164,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15799,7 +15869,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -18876,6 +18955,7 @@
   "4289aa2fe13992f5": "Language",
   "3ac964c639e5b2de": "Time format",
   "6a994710fa6038b8": "In-app notifications",
+  "fd88fdfcd5a75084": "Floating attention assistant",
   "34e6a30e96e3a25c": "Project Grouping",
   "c1ad7ceaf68ebad5": "Project order",
   "557a6e22489fb58d": "Working section",
@@ -19055,6 +19135,7 @@
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Latest",
   "cbf6a6bbc17e75e1": "Show a toast when another thread finishes, fails, or needs input or approval while this app has focus.",
+  "a57fc44afb9b07d6": "Show a draggable assistant that alerts you when threads need attention and summarizes what they need.",
   "83ca942c7163904f": "Combine matching repositories across environments.",
   "609da998ca13521e": "Order of projects in the sidebar project picker and command palette.",
   "b4c541137a76b351": "Fold working and monitoring threads into a Working section. They return to the top of the inbox when they need you. The boring sidebar in Labs has no Working section.",
@@ -20991,6 +21072,7 @@
   "f1c5283ef348ebb4": "thread timeout activity sidebar",
   "06fc34ffaa476b64": "notification sound alert completion input approval desktop",
   "e53926e46882fb86": "notification toast popup completion input approval failure",
+  "6a1d1456f0452256": "floating assistant mascot buddy notification summary approval input",
   "5ac8ffe5a0115823": "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский swedish svenska sprache idioma langue 语言 言語 언어 язык",
   "c07429ef849c64c3": "timestamp clock locale system browser os 12 hour 24 hour",
   "91e5a5c66217e7d0": "output token paragraph buffered wait turn legacy",
@@ -23372,8 +23454,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "215ec8bfe5df602c": "Still inserting skill instructions into this message.",

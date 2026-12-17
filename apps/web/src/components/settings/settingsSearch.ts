@@ -872,6 +872,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("notification toast popup completion input approval failure")],
   },
   {
+    id: "floating-attention-assistant",
+    title: msg("Floating attention assistant"),
+    to: "/settings/general",
+    searchTerms: [msg("floating assistant mascot buddy notification summary approval input")],
+  },
+  {
     id: "language",
     title: msg("Language"),
     to: "/settings/general",

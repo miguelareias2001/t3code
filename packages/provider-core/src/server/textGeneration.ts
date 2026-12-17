@@ -121,7 +121,25 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface AttentionSummaryGenerationInput {
+  cwd: string;
+  threadTitle: string;
+  attentionKind: string;
+  context: string;
+  locale?: string | undefined;
+  modelSelection: ModelSelection;
+  projectId?: ProjectId | null | undefined;
+  responseTimeout?: `${number} ${Duration.Unit}` | undefined;
+}
+
+export interface AttentionSummaryGenerationResult {
+  summary: string;
+}
+
 export interface ProviderTextGeneration {
+  readonly generateAttentionSummary: (
+    input: AttentionSummaryGenerationInput,
+  ) => Effect.Effect<AttentionSummaryGenerationResult, TextGenerationError>;
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;

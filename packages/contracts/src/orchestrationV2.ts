@@ -4418,6 +4418,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getThreadFamily: "orchestration.getThreadFamily",
   getThreadTitles: "orchestration.getThreadTitles",
   getThreadLinkMetadata: "orchestration.getThreadLinkMetadata",
+  summarizeAttention: "orchestration.summarizeAttention",
   getWorktreeThreadIds: "orchestration.getWorktreeThreadIds",
   getOlderSettledThreads: "orchestration.getOlderSettledThreads",
   getThreadProjection: "orchestration.getThreadProjection",
@@ -5233,6 +5234,33 @@ export class OrchestrationV2SearchThreadError extends Schema.TaggedError<Orchest
   }
 }
 
+export const OrchestrationV2ThreadAttentionKind = Schema.Literals([
+  "approval",
+  "input",
+  "action",
+  "request",
+  "failed",
+  "limited",
+  "completed",
+]);
+export type OrchestrationV2ThreadAttentionKind = typeof OrchestrationV2ThreadAttentionKind.Type;
+
+export const OrchestrationV2SummarizeAttentionInput = Schema.Struct({
+  threadId: ThreadId,
+  attentionKind: Schema.optional(OrchestrationV2ThreadAttentionKind),
+  locale: Schema.optional(TrimmedNonEmptyString),
+});
+export type OrchestrationV2SummarizeAttentionInput =
+  typeof OrchestrationV2SummarizeAttentionInput.Type;
+
+export const OrchestrationV2SummarizeAttentionResult = Schema.Struct({
+  summary: Schema.String,
+  cacheKey: Schema.String,
+  source: Schema.Literals(["model", "fallback"]),
+});
+export type OrchestrationV2SummarizeAttentionResult =
+  typeof OrchestrationV2SummarizeAttentionResult.Type;
+
 export const OrchestrationV2RpcSchemas = {
   searchThread: {
     input: OrchestrationV2SearchThreadInput,
@@ -5265,6 +5293,10 @@ export const OrchestrationV2RpcSchemas = {
   getThreadLinkMetadata: {
     input: OrchestrationV2GetThreadTitlesInput,
     output: Schema.Record(ThreadId, OrchestrationV2ThreadLinkMetadata),
+  },
+  summarizeAttention: {
+    input: OrchestrationV2SummarizeAttentionInput,
+    output: OrchestrationV2SummarizeAttentionResult,
   },
   getWorktreeThreadIds: {
     input: OrchestrationV2GetWorktreeThreadIdsInput,
