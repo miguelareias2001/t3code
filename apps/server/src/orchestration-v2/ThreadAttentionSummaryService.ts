@@ -1,3 +1,4 @@
+import { timeoutResponse } from "@t3tools/provider-core/server/textGenerationOperations";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   type OrchestrationV2ConversationMessage,
@@ -152,9 +153,17 @@ function buildAttentionContext(input: {
     fallbackSummary = "Usage limit reached. Open the thread to switch models or resume later.";
   } else {
     effectiveKind = input.requestedKind ?? "completed";
-    fallbackSummary = lastAssistant
-      ? truncateText(lastAssistant.text, MAX_FALLBACK_LENGTH)
-      : "Finished and ready for your review.";
+    if (effectiveKind === "approval") {
+      fallbackSummary = "Needs your approval to continue.";
+    } else if (effectiveKind === "input" || effectiveKind === "action") {
+      fallbackSummary = "Waiting for your input to continue.";
+    } else if (effectiveKind === "request") {
+      fallbackSummary = "A guest request is waiting for your review.";
+    } else {
+      fallbackSummary = lastAssistant
+        ? truncateText(lastAssistant.text, MAX_FALLBACK_LENGTH)
+        : "Finished and ready for your review.";
+    }
   }
 
   if (recentMessages.length > 0) {
@@ -290,6 +299,10 @@ const make = Effect.gen(function* () {
         responseTimeout: SUMMARY_TIMEOUT,
       })
       .pipe(
+        timeoutResponse({
+          operation: "generateAttentionSummary",
+          responseTimeout: SUMMARY_TIMEOUT,
+        }),
         Effect.map((generated): OrchestrationV2SummarizeAttentionResult => ({
           summary: generated.summary,
           cacheKey,

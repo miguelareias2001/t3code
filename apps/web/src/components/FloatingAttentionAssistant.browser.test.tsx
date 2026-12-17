@@ -134,4 +134,48 @@ describe("FloatingAttentionAssistant", () => {
       .element(screen.getByTestId("floating-attention-summary"))
       .toHaveTextContent("Summary for thread-2");
   });
+
+  it("still displays an in-flight summary after a re-render while loading", async () => {
+    window.localStorage.removeItem(FLOATING_ASSISTANT_STORAGE_KEY);
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      floatingAssistantEnabled: true,
+      language: "en",
+    });
+    let resolveSummary!: (value: Awaited<ReturnType<SummarizeAttentionFn>>) => void;
+    const summarizeAttention = vi.fn<SummarizeAttentionFn>(
+      () =>
+        new Promise((resolve) => {
+          resolveSummary = resolve;
+        }),
+    );
+
+    const thread = makeApprovalThread("thread-rerender", "Build release");
+    await using screen = await render(
+      <FloatingAttentionAssistantOverlay
+        threads={[thread]}
+        summarizeAttention={summarizeAttention}
+      />,
+      { router: "/" },
+    );
+
+    await expect
+      .element(screen.getByTestId("floating-attention-summary"))
+      .toHaveTextContent("Summarizing what this session needs…");
+
+    // Trigger a re-render (e.g. window resize) while the RPC is still in flight.
+    window.dispatchEvent(new Event("resize"));
+    resolveSummary(
+      Exit.succeed({
+        summary: "Approve signing the release artifact.",
+        cacheKey: "k-rerender",
+        source: "model" as const,
+      }),
+    );
+
+    await expect
+      .element(screen.getByTestId("floating-attention-summary"))
+      .toHaveTextContent("Approve signing the release artifact.");
+    expect(summarizeAttention).toHaveBeenCalledTimes(1);
+  });
 });

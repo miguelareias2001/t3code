@@ -7,7 +7,10 @@ import type {
   ScopedThreadRef,
   ThreadId,
 } from "@t3tools/contracts";
-import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import {
+  backgroundWorkHoldsCompletion,
+  monitorHoldsWakeCompletion,
+} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import { isSnoozedForNotification } from "./ThreadNotificationCoordinator.logic";
@@ -77,6 +80,11 @@ function resolveAttentionKindForThread(
     status = "failed";
   }
 
+  const lastVisitedMs = Math.max(
+    parseTimestampMs(thread.lastVisitedAt),
+    parseTimestampMs(localVisitedAt),
+  );
+
   if (
     status === "approval" ||
     status === "input" ||
@@ -85,6 +93,14 @@ function resolveAttentionKindForThread(
     status === "failed" ||
     status === "limited"
   ) {
+    const failedAtMs =
+      status === "failed" && thread.latestRun?.status === "failed"
+        ? parseTimestampMs(thread.latestRun.completedAt)
+        : Number.NEGATIVE_INFINITY;
+    if (Number.isFinite(failedAtMs) && lastVisitedMs >= failedAtMs) {
+      return null;
+    }
+
     const requestId = resolveBackgroundThreadRequest(thread).requestId;
     const attentionKey =
       requestId !== null
@@ -97,7 +113,7 @@ function resolveAttentionKindForThread(
     return {
       kind: status,
       attentionKey,
-      completedAtMs: null,
+      completedAtMs: Number.isFinite(failedAtMs) ? failedAtMs : null,
       sortTimestampMs: Number.isFinite(sortTimestampMs) ? sortTimestampMs : 0,
     };
   }
@@ -107,16 +123,13 @@ function resolveAttentionKindForThread(
     thread.latestRun?.status === "completed" &&
     thread.source.latestRunStopRequested !== true &&
     thread.source.latestRunQuiet !== true &&
+    !backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks) &&
     !monitorHoldsWakeCompletion(thread.source);
   if (!completed) return null;
 
   const completedAtMs = parseTimestampMs(thread.latestRun?.completedAt);
   if (!Number.isFinite(completedAtMs)) return null;
 
-  const lastVisitedMs = Math.max(
-    parseTimestampMs(thread.lastVisitedAt),
-    parseTimestampMs(localVisitedAt),
-  );
   if (lastVisitedMs >= completedAtMs) return null;
 
   return {
@@ -222,6 +235,22 @@ export function resolvePopoverPlacement(
     vertical: centerY > viewport.height * 0.45 ? "top" : "bottom",
     horizontal: centerX > viewport.width * 0.5 ? "right" : "left",
   };
+}
+
+export function resolvePopoverHorizontalOffset(
+  position: FloatingPosition,
+  viewport: FloatingViewport,
+  size: FloatingSize = FLOATING_ASSISTANT_BUTTON_SIZE,
+  popoverMaxWidth: number = 320,
+  margin: number = FLOATING_ASSISTANT_MARGIN,
+): number {
+  const placement = resolvePopoverPlacement(position, viewport, size);
+  const popoverWidth = Math.max(0, Math.min(popoverMaxWidth, viewport.width - margin * 2));
+  const desiredLeft =
+    placement.horizontal === "right" ? position.x + size.width - popoverWidth : position.x;
+  const maxLeft = Math.max(margin, viewport.width - margin - popoverWidth);
+  const clampedLeft = Math.round(Math.min(maxLeft, Math.max(margin, desiredLeft)));
+  return clampedLeft - position.x;
 }
 
 export function loadFloatingAssistantUiPrefs(

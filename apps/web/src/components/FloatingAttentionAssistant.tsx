@@ -7,7 +7,7 @@ import type {
   OrchestrationV2ThreadAttentionKind,
   ThreadId,
 } from "@t3tools/contracts";
-import { useLocation, useRouter } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
 import {
   ArrowRightIcon,
@@ -36,6 +36,7 @@ import {
   type FloatingPosition,
   type FloatingViewport,
   loadFloatingAssistantUiPrefs,
+  resolvePopoverHorizontalOffset,
   resolvePopoverPlacement,
   saveFloatingAssistantUiPrefs,
 } from "./FloatingAttentionAssistant.logic";
@@ -202,13 +203,24 @@ export function FloatingAttentionAssistantOverlay({
   const router = useRouter();
   const language = useClientSettings((settings) => settings.language);
   const localVisitedAtByKey = useUiStateStore((state) => state.threadLastVisitedAtById);
-  const activeRouteParams = useLocation({
-    select: () =>
-      (router.state.matches.at(-1)?.params ?? {}) as {
-        environmentId?: EnvironmentId;
-        threadId?: ThreadId;
-      },
+  const activeRouteKey = useRouterState({
+    select: (state) => {
+      const params = state.matches.at(-1)?.params as
+        | { environmentId?: EnvironmentId; threadId?: ThreadId }
+        | undefined;
+      return params?.environmentId && params?.threadId
+        ? `${params.environmentId}\0${params.threadId}`
+        : "";
+    },
   });
+  const activeRouteParams = (() => {
+    if (activeRouteKey.length === 0) return {};
+    const separatorIndex = activeRouteKey.indexOf("\0");
+    return {
+      environmentId: activeRouteKey.slice(0, separatorIndex) as EnvironmentId,
+      threadId: activeRouteKey.slice(separatorIndex + 1) as ThreadId,
+    };
+  })();
 
   const [viewport, setViewport] = useState<FloatingViewport>(readViewport);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -226,16 +238,25 @@ export function FloatingAttentionAssistantOverlay({
     readonly originY: number;
     moved: boolean;
   } | null>(null);
-  const requestedSummaryKeysRef = useRef<Set<string> | null>(null);
+  const mountedRef = useRef(true);
+  const inFlightSummaryKeysRef = useRef<Set<string> | null>(null);
   const suppressClickRef = useRef(false);
+  const suppressClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to external window resize and focus events to keep viewport clamping and snooze timestamps current
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to external window resize/focus events and cleans up mount lifecycle timers
   useEffect(() => {
+    mountedRef.current = true;
     const onResize = () => setViewport(readViewport());
     const onFocus = () => setNowMs(Date.now());
     window.addEventListener("resize", onResize);
     window.addEventListener("focus", onFocus);
     return () => {
+      mountedRef.current = false;
+      if (suppressClickTimerRef.current !== null) {
+        clearTimeout(suppressClickTimerRef.current);
+        suppressClickTimerRef.current = null;
+      }
       window.removeEventListener("resize", onResize);
       window.removeEventListener("focus", onFocus);
     };
@@ -250,7 +271,8 @@ export function FloatingAttentionAssistantOverlay({
     nowMs,
   });
 
-  const hasUndismissedAttention = items.some((item) => !dismissedKeys.has(item.attentionKey));
+  const dismissKeyFor = (item: AttentionThreadItem) => `${item.key}|${item.attentionKey}`;
+  const hasUndismissedAttention = items.some((item) => !dismissedKeys.has(dismissKeyFor(item)));
   const isOpen = !prefs.minimized && (manualOpen || hasUndismissedAttention);
 
   const activeIndex =
@@ -268,52 +290,76 @@ export function FloatingAttentionAssistantOverlay({
     activeItem !== null
       ? `${activeItem.environmentId}|${activeItem.threadId}|${activeItem.attentionKey}|${locale ?? ""}`
       : null;
+  const activeEnvironmentId = activeItem?.environmentId ?? null;
+  const activeThreadId = activeItem?.threadId ?? null;
+  const activeKind = activeItem?.kind ?? null;
+  const activeSummaryEntry =
+    activeSummaryCacheKey !== null ? summaries[activeSummaryCacheKey] : undefined;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches the on-demand attention summary RPC for the currently shown thread when the popover opens
   useEffect(() => {
-    if (!isOpen || activeItem === null || activeSummaryCacheKey === null) return;
-    let requested = requestedSummaryKeysRef.current;
-    if (requested === null) {
-      requested = new Set();
-      requestedSummaryKeysRef.current = requested;
+    if (
+      !isOpen ||
+      activeEnvironmentId === null ||
+      activeThreadId === null ||
+      activeKind === null ||
+      activeSummaryCacheKey === null ||
+      activeSummaryEntry !== undefined
+    ) {
+      return;
     }
-    if (requested.has(activeSummaryCacheKey)) return;
-    requested.add(activeSummaryCacheKey);
+    let inFlight = inFlightSummaryKeysRef.current;
+    if (inFlight === null) {
+      inFlight = new Set();
+      inFlightSummaryKeysRef.current = inFlight;
+    }
+    if (inFlight.has(activeSummaryCacheKey)) return;
+    inFlight.add(activeSummaryCacheKey);
     const cacheKey = activeSummaryCacheKey;
-    const item = activeItem;
-    let cancelled = false;
 
     void summarizeAttention({
-      environmentId: item.environmentId,
+      environmentId: activeEnvironmentId,
       input: {
-        threadId: item.threadId,
-        attentionKind: item.kind,
+        threadId: activeThreadId,
+        attentionKind: activeKind,
         ...(locale !== undefined ? { locale } : {}),
       },
-    }).then((result) => {
-      if (cancelled) return;
-      if (result._tag === "Success") {
-        setSummaries((previous) => ({
-          ...previous,
-          [cacheKey]: { status: "ready", text: result.value.summary },
-        }));
-      } else {
-        setSummaries((previous) => ({
-          ...previous,
-          [cacheKey]: { status: "error", text: null },
-        }));
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
+    })
+      .then(
+        (result) => {
+          if (!mountedRef.current) return;
+          if (result._tag === "Success") {
+            setSummaries((previous) => ({
+              ...previous,
+              [cacheKey]: { status: "ready", text: result.value.summary },
+            }));
+          } else {
+            setSummaries((previous) => ({
+              ...previous,
+              [cacheKey]: { status: "error", text: null },
+            }));
+          }
+        },
+        () => {
+          if (!mountedRef.current) return;
+          setSummaries((previous) => ({
+            ...previous,
+            [cacheKey]: { status: "error", text: null },
+          }));
+        },
+      )
+      .finally(() => {
+        inFlight.delete(cacheKey);
+      });
   }, [
-    activeItem,
+    activeEnvironmentId,
+    activeKind,
     activeSummaryCacheKey,
+    activeSummaryEntry,
+    activeThreadId,
+    inFlightSummaryKeysRef,
     isOpen,
     locale,
-    requestedSummaryKeysRef,
     summarizeAttention,
   ]);
 
@@ -325,6 +371,7 @@ export function FloatingAttentionAssistantOverlay({
       ? clampFloatingPosition(prefs.position, viewport, buttonSize)
       : defaultFloatingPosition(viewport, buttonSize);
   const placement = resolvePopoverPlacement(resolvedPosition, viewport, buttonSize);
+  const popoverOffsetX = resolvePopoverHorizontalOffset(resolvedPosition, viewport, buttonSize);
 
   const persistPrefs = (next: typeof prefs) => {
     setPrefs(next);
@@ -335,7 +382,7 @@ export function FloatingAttentionAssistantOverlay({
     setManualOpen(false);
     setDismissedKeys((previous) => {
       const next = new Set(previous);
-      for (const item of items) next.add(item.attentionKey);
+      for (const item of items) next.add(dismissKeyFor(item));
       return next;
     });
   };
@@ -364,7 +411,7 @@ export function FloatingAttentionAssistantOverlay({
   };
 
   const handleNavigateToSession = (item: AttentionThreadItem) => {
-    setDismissedKeys((previous) => new Set(previous).add(item.attentionKey));
+    setDismissedKeys((previous) => new Set(previous).add(dismissKeyFor(item)));
     setManualOpen(false);
     const ref = { environmentId: item.environmentId, threadId: item.threadId };
     if (revealThreadPopout(ref)) return;
@@ -383,6 +430,11 @@ export function FloatingAttentionAssistantOverlay({
 
   const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
+    suppressClickRef.current = false;
+    if (suppressClickTimerRef.current !== null) {
+      clearTimeout(suppressClickTimerRef.current);
+      suppressClickTimerRef.current = null;
+    }
     dragRef.current = {
       pointerId: event.pointerId,
       startClientX: event.clientX,
@@ -418,6 +470,10 @@ export function FloatingAttentionAssistantOverlay({
     }
     if (drag.moved) {
       suppressClickRef.current = true;
+      suppressClickTimerRef.current = setTimeout(() => {
+        suppressClickRef.current = false;
+        suppressClickTimerRef.current = null;
+      }, 0);
       const dx = event.clientX - drag.startClientX;
       const dy = event.clientY - drag.startClientY;
       const finalPosition = clampFloatingPosition(
@@ -432,9 +488,20 @@ export function FloatingAttentionAssistantOverlay({
   const handleClick = () => {
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
+      if (suppressClickTimerRef.current !== null) {
+        clearTimeout(suppressClickTimerRef.current);
+        suppressClickTimerRef.current = null;
+      }
       return;
     }
     handleToggleOpen();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape" || !isOpen) return;
+    event.stopPropagation();
+    dismissAllCurrent();
+    triggerRef.current?.focus();
   };
 
   const activeSummary: SummaryEntry | null =
@@ -451,6 +518,7 @@ export function FloatingAttentionAssistantOverlay({
   return (
     <div
       data-testid="floating-attention-assistant"
+      onKeyDown={handleKeyDown}
       className="pointer-events-none fixed top-0 left-0 z-40"
       style={{
         transform: `translate3d(${resolvedPosition.x}px, ${resolvedPosition.y}px, 0)`,
@@ -461,10 +529,10 @@ export function FloatingAttentionAssistantOverlay({
           <section
             data-testid="floating-attention-popover"
             aria-label={gt`Session attention summary`}
+            style={{ left: `${popoverOffsetX}px` }}
             className={cn(
-              "pointer-events-auto absolute w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3.5 text-popover-foreground shadow-lg",
+              "pointer-events-auto absolute w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3.5 text-popover-foreground shadow-lg [-webkit-app-region:no-drag]",
               placement.vertical === "top" ? "bottom-full mb-2.5" : "top-full mt-2.5",
-              placement.horizontal === "right" ? "right-0" : "left-0",
             )}
           >
             {activeItem !== null ? (
@@ -592,6 +660,7 @@ export function FloatingAttentionAssistantOverlay({
         ) : null}
 
         <button
+          ref={triggerRef}
           type="button"
           data-testid="floating-attention-trigger"
           aria-label={mascotAriaLabel}
@@ -604,7 +673,7 @@ export function FloatingAttentionAssistantOverlay({
             dragRef.current = null;
           }}
           className={cn(
-            "pointer-events-auto relative flex touch-none select-none items-center justify-center rounded-full border shadow-md outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-grab active:cursor-grabbing",
+            "pointer-events-auto relative flex touch-none select-none items-center justify-center rounded-full border shadow-md outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-grab active:cursor-grabbing [-webkit-app-region:no-drag]",
             prefs.minimized ? "size-[38px]" : "size-[52px]",
             hasAttention
               ? "border-warning-foreground/50 bg-popover text-foreground hover:scale-105"

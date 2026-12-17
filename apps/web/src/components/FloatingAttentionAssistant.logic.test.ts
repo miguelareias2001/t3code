@@ -6,6 +6,7 @@ import {
   clampFloatingPosition,
   collectAttentionThreads,
   defaultFloatingPosition,
+  resolvePopoverHorizontalOffset,
   resolvePopoverPlacement,
 } from "./FloatingAttentionAssistant.logic";
 
@@ -145,9 +146,20 @@ describe("collectAttentionThreads", () => {
     const visible = makeThread("visible", {
       hasPendingApprovals: true,
     });
+    const seenFailed = makeThread("seen-failed", {
+      lastVisitedAt: "2026-06-20T10:07:00.000Z",
+      latestRun: {
+        runId: RunId.make("run-seen-failed"),
+        status: "failed",
+        requestedAt: "2026-06-20T10:00:00.000Z",
+        startedAt: "2026-06-20T10:00:01.000Z",
+        completedAt: "2026-06-20T10:06:00.000Z",
+        assistantMessageId: null,
+      },
+    });
 
     const items = collectAttentionThreads({
-      threads: [snoozed, archived, active, visible],
+      threads: [snoozed, archived, active, seenFailed, visible],
       activeThread: { environmentId: ENV_ID, threadId: ThreadId.make("active") },
       isPoppedOut: () => false,
       isPopoutFocused: () => false,
@@ -172,7 +184,7 @@ describe("floating positioning helpers", () => {
     });
   });
 
-  it("flips popover placement based on mascot quadrant", () => {
+  it("flips popover placement and clamps horizontal offset inside narrow viewports", () => {
     const viewport = { width: 1000, height: 800 };
     expect(resolvePopoverPlacement({ x: 900, y: 700 }, viewport)).toEqual({
       vertical: "top",
@@ -182,5 +194,10 @@ describe("floating positioning helpers", () => {
       vertical: "bottom",
       horizontal: "left",
     });
+
+    const narrow = { width: 480, height: 700 };
+    const offsetNearCenter = resolvePopoverHorizontalOffset({ x: 220, y: 600 }, narrow);
+    expect(220 + offsetNearCenter).toBeGreaterThanOrEqual(16);
+    expect(220 + offsetNearCenter + 320).toBeLessThanOrEqual(narrow.width - 16);
   });
 });
