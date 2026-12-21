@@ -1,5 +1,6 @@
 import type {
   DesktopBridge,
+  DesktopFloatingAssistantAction,
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
   DesktopPreviewOpenLinkEvent,
@@ -152,6 +153,19 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return () => ipcRenderer.removeListener(IpcChannels.TRACKPAD_SCROLL_END_CHANNEL, handler);
   },
   revealWindow: () => ipcRenderer.invoke(IpcChannels.REVEAL_WINDOW_CHANNEL),
+  floatingAssistant: {
+    syncState: (state) =>
+      ipcRenderer.invoke(IpcChannels.FLOATING_ASSISTANT_SYNC_STATE_CHANNEL, state),
+    onAction: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, action: unknown) => {
+        if (typeof action !== "object" || action === null) return;
+        listener(action as DesktopFloatingAssistantAction);
+      };
+      ipcRenderer.on(IpcChannels.FLOATING_ASSISTANT_ACTION_CHANNEL, wrappedListener);
+      return () =>
+        ipcRenderer.removeListener(IpcChannels.FLOATING_ASSISTANT_ACTION_CHANNEL, wrappedListener);
+    },
+  },
   allowThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL, name),
   revealThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL, name),
   getPrimaryPasteEnabled: () => primaryPasteEnabled,

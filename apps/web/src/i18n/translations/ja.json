@@ -10286,6 +10286,10 @@
   "a5c773ea160bd33a": "検索を閉じる",
   "494ba524337a71f3": ["Attention assistant: ", ["count"], " pending"],
   "be6ea971dbec16bd": "Attention assistant",
+  "710ad23dee4bb1ee": "Go to session",
+  "9b1e30762a6ac577": "Summarizing what this session needs…",
+  "d3bb6034d76fc6b7": "Open the session to see what it needs from you.",
+  "76a376180fbafbc2": "All caught up. No sessions currently need your attention.",
   "be6d6bc02a2260e9": "Session attention summary",
   "b852693338a22c42": "Previous thread",
   "b9064e54c3136ab4": "Next thread",
@@ -12677,6 +12681,7 @@
   ],
   "c58ba8b3cb30b7ea": "プロジェクトとそのスレッドをインポート",
   "acb2dde56f6e0bf1": "非表示",
+  "b8339ca556f29004": "Hide assistant",
   "cd12ee95288b3b73": [
     [
       "count",

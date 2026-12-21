@@ -3,7 +3,7 @@ import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
-import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { EnvironmentId, PortSchema, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { BrowserProfileId } from "./browserProfile.ts";
 import type {
   BrowserImportResult,
@@ -1126,6 +1126,79 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopFloatingAssistantAttentionKindSchema = Schema.Literals([
+  "approval",
+  "input",
+  "action",
+  "request",
+  "failed",
+  "limited",
+  "completed",
+]);
+export type DesktopFloatingAssistantAttentionKind =
+  typeof DesktopFloatingAssistantAttentionKindSchema.Type;
+
+export const DesktopFloatingAssistantSummaryStatusSchema = Schema.Literals([
+  "loading",
+  "ready",
+  "error",
+]);
+export type DesktopFloatingAssistantSummaryStatus =
+  typeof DesktopFloatingAssistantSummaryStatusSchema.Type;
+
+export const DesktopFloatingAssistantItemSchema = Schema.Struct({
+  key: Schema.String,
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  title: Schema.String,
+  kind: DesktopFloatingAssistantAttentionKindSchema,
+  kindLabel: Schema.String,
+  summaryStatus: DesktopFloatingAssistantSummaryStatusSchema,
+  summaryText: Schema.NullOr(Schema.String),
+});
+export type DesktopFloatingAssistantItem = typeof DesktopFloatingAssistantItemSchema.Type;
+
+export const DesktopFloatingAssistantLabelsSchema = Schema.Struct({
+  assistantTitle: Schema.String,
+  goToSession: Schema.String,
+  summarizing: Schema.String,
+  summaryFallback: Schema.String,
+  allCaughtUp: Schema.String,
+  hide: Schema.String,
+  hideAssistant: Schema.String,
+  minimize: Schema.String,
+  dismiss: Schema.String,
+  close: Schema.String,
+  previousThread: Schema.String,
+  nextThread: Schema.String,
+});
+export type DesktopFloatingAssistantLabels = typeof DesktopFloatingAssistantLabelsSchema.Type;
+
+export const DesktopFloatingAssistantStateSchema = Schema.Struct({
+  enabled: Schema.Boolean,
+  open: Schema.Boolean,
+  minimized: Schema.Boolean,
+  theme: Schema.Literals(["light", "dark"]),
+  activeIndex: Schema.Int,
+  items: Schema.Array(DesktopFloatingAssistantItemSchema),
+  labels: DesktopFloatingAssistantLabelsSchema,
+});
+export type DesktopFloatingAssistantState = typeof DesktopFloatingAssistantStateSchema.Type;
+
+export const DesktopFloatingAssistantActionSchema = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("toggle-open") }),
+  Schema.Struct({ type: Schema.Literal("minimize") }),
+  Schema.Struct({ type: Schema.Literal("dismiss") }),
+  Schema.Struct({ type: Schema.Literal("disable") }),
+  Schema.Struct({ type: Schema.Literal("step"), delta: Schema.Literals([-1, 1]) }),
+  Schema.Struct({
+    type: Schema.Literal("navigate"),
+    environmentId: EnvironmentId,
+    threadId: ThreadId,
+  }),
+]);
+export type DesktopFloatingAssistantAction = typeof DesktopFloatingAssistantActionSchema.Type;
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1152,6 +1225,15 @@ export interface DesktopBridge {
    * only the main process can spend a notification click's activation token.
    */
   revealWindow: () => Promise<void>;
+  /**
+   * Native always-on-top overlay window for the floating attention assistant.
+   * When present, the main renderer syncs attention state to the overlay instead of
+   * rendering an in-window floating widget.
+   */
+  floatingAssistant?: {
+    syncState: (state: DesktopFloatingAssistantState) => Promise<void>;
+    onAction: (listener: (action: DesktopFloatingAssistantAction) => void) => () => void;
+  };
   /**
    * A thread pop-out is an empty window this page draws into. The main process refuses
    * `window.open`, so this lets the next `window.open("about:blank", name)` through.

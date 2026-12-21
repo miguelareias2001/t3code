@@ -10829,6 +10829,10 @@
   "a5c773ea160bd33a": "Fechar a localização",
   "494ba524337a71f3": ["Assistente de atenção: ", ["count"], " pendente(s)"],
   "be6ea971dbec16bd": "Assistente de atenção",
+  "710ad23dee4bb1ee": "Ir para sessão",
+  "9b1e30762a6ac577": "Resumindo o que esta sessão precisa…",
+  "d3bb6034d76fc6b7": "Abra a sessão para ver o que ela precisa de você.",
+  "76a376180fbafbc2": "Tudo em dia. Nenhuma sessão precisa da sua atenção no momento.",
   "be6d6bc02a2260e9": "Resumo de atenção da sessão",
   "b852693338a22c42": "Thread anterior",
   "b9064e54c3136ab4": "Próxima thread",
@@ -13278,6 +13282,7 @@
   ],
   "c58ba8b3cb30b7ea": "Importar projetos e suas threads",
   "acb2dde56f6e0bf1": "Ocultar",
+  "b8339ca556f29004": "Ocultar assistente",
   "cd12ee95288b3b73": [
     [
       "count",

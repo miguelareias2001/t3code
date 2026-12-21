@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type {
+  DesktopFloatingAssistantAction,
+  DesktopFloatingAssistantLabels,
+  DesktopFloatingAssistantState,
   EnvironmentId,
   OrchestrationV2SummarizeAttentionInput,
   OrchestrationV2SummarizeAttentionResult,
@@ -176,8 +179,55 @@ export type SummarizeAttentionFn = (args: {
   | { readonly _tag: "Failure" }
 >;
 
+function readDocumentTheme(): "light" | "dark" {
+  if (typeof document === "undefined") return "dark";
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+function readWindowFocused(): boolean {
+  if (typeof document === "undefined") return true;
+  return document.hasFocus();
+}
+
+function getDesktopFloatingAssistantBridge() {
+  if (typeof window === "undefined") return undefined;
+  return window.desktopBridge?.floatingAssistant;
+}
+
+const EMPTY_DESKTOP_LABELS: DesktopFloatingAssistantLabels = {
+  assistantTitle: "",
+  goToSession: "",
+  summarizing: "",
+  summaryFallback: "",
+  allCaughtUp: "",
+  hide: "",
+  hideAssistant: "",
+  minimize: "",
+  dismiss: "",
+  close: "",
+  previousThread: "",
+  nextThread: "",
+};
+
 export function FloatingAttentionAssistant() {
   const enabled = useClientSettings((settings) => settings.floatingAssistantEnabled);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- notifies the native Electron overlay window to hide when the setting is disabled
+  useEffect(() => {
+    if (enabled) return;
+    const bridge = getDesktopFloatingAssistantBridge();
+    if (!bridge) return;
+    void bridge.syncState({
+      enabled: false,
+      open: false,
+      minimized: false,
+      theme: readDocumentTheme(),
+      activeIndex: -1,
+      items: [],
+      labels: EMPTY_DESKTOP_LABELS,
+    });
+  }, [enabled]);
+
   if (!enabled) return null;
   return <FloatingAttentionAssistantConnected />;
 }
@@ -224,11 +274,15 @@ export function FloatingAttentionAssistantOverlay({
 
   const [viewport, setViewport] = useState<FloatingViewport>(readViewport);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [windowFocused, setWindowFocused] = useState<boolean>(readWindowFocused);
+  const [theme, setTheme] = useState<"light" | "dark">(readDocumentTheme);
   const [prefs, setPrefs] = useState(() => loadFloatingAssistantUiPrefs(readLocalStorage()));
   const [dismissedKeys, setDismissedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [manualOpen, setManualOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<Readonly<Record<string, SummaryEntry>>>({});
+  const desktopFloatingAssistant = getDesktopFloatingAssistantBridge();
+  const isNativeOverlay = desktopFloatingAssistant !== undefined;
 
   const dragRef = useRef<{
     readonly pointerId: number;
@@ -244,27 +298,44 @@ export function FloatingAttentionAssistantOverlay({
   const suppressClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to external window resize/focus events and cleans up mount lifecycle timers
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to external window resize/focus/blur/theme events and cleans up mount lifecycle timers
   useEffect(() => {
     mountedRef.current = true;
     const onResize = () => setViewport(readViewport());
-    const onFocus = () => setNowMs(Date.now());
+    const onFocus = () => {
+      setWindowFocused(true);
+      setNowMs(Date.now());
+    };
+    const onBlur = () => setWindowFocused(false);
     window.addEventListener("resize", onResize);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("blur", onBlur);
+
+    const observer =
+      typeof MutationObserver !== "undefined" && typeof document !== "undefined"
+        ? new MutationObserver(() => setTheme(readDocumentTheme()))
+        : null;
+    observer?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     return () => {
       mountedRef.current = false;
       if (suppressClickTimerRef.current !== null) {
         clearTimeout(suppressClickTimerRef.current);
         suppressClickTimerRef.current = null;
       }
+      observer?.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("blur", onBlur);
     };
   }, []);
 
   const items = collectAttentionThreads({
     threads,
-    activeThread: activeRouteParams,
+    activeThread: !isNativeOverlay || windowFocused ? activeRouteParams : {},
     isPoppedOut: isThreadPoppedOut,
     isPopoutFocused: isThreadPopoutFocused,
     localVisitedAtByKey,
@@ -508,6 +579,126 @@ export function FloatingAttentionAssistantOverlay({
     activeSummaryCacheKey !== null
       ? (summaries[activeSummaryCacheKey] ?? { status: "loading", text: null })
       : null;
+
+  const attentionKindText = (kind: OrchestrationV2ThreadAttentionKind): string => {
+    switch (kind) {
+      case "approval":
+        return gt`Approval needed`;
+      case "input":
+      case "action":
+        return gt`Input needed`;
+      case "request":
+        return gt`Guest request`;
+      case "failed":
+        return gt`Thread failed`;
+      case "limited":
+        return gt`Usage limit reached`;
+      case "completed":
+        return gt`Completed`;
+    }
+  };
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to IPC actions emitted by the native Electron floating overlay window
+  useEffect(() => {
+    if (!desktopFloatingAssistant) return;
+    return desktopFloatingAssistant.onAction((action: DesktopFloatingAssistantAction) => {
+      switch (action.type) {
+        case "toggle-open":
+          handleToggleOpen();
+          return;
+        case "minimize":
+          handleMinimize();
+          return;
+        case "dismiss":
+          dismissAllCurrent();
+          return;
+        case "disable":
+          handleHideAssistant();
+          return;
+        case "step":
+          handleStep(action.delta);
+          return;
+        case "navigate": {
+          const matched = items.find(
+            (item) =>
+              item.environmentId === action.environmentId && item.threadId === action.threadId,
+          );
+          if (matched) {
+            handleNavigateToSession(matched);
+            return;
+          }
+          setManualOpen(false);
+          const ref = { environmentId: action.environmentId, threadId: action.threadId };
+          if (revealThreadPopout(ref)) return;
+          void router.navigate({
+            to: "/$environmentId/$threadId",
+            params: { environmentId: action.environmentId, threadId: action.threadId },
+          });
+        }
+      }
+    });
+  }, [
+    desktopFloatingAssistant,
+    dismissAllCurrent,
+    handleHideAssistant,
+    handleMinimize,
+    handleNavigateToSession,
+    handleStep,
+    handleToggleOpen,
+    items,
+    router,
+  ]);
+
+  const nativeOverlayState: DesktopFloatingAssistantState | null = desktopFloatingAssistant
+    ? {
+        enabled: true,
+        open: isOpen,
+        minimized: prefs.minimized,
+        theme,
+        activeIndex,
+        items: items.map((item) => {
+          const itemSummaryKey = `${item.environmentId}|${item.threadId}|${item.attentionKey}|${locale ?? ""}`;
+          const entry = summaries[itemSummaryKey];
+          return {
+            key: item.key,
+            environmentId: item.environmentId,
+            threadId: item.threadId,
+            title: item.title,
+            kind: item.kind,
+            kindLabel: attentionKindText(item.kind),
+            summaryStatus: entry?.status ?? "loading",
+            summaryText: entry?.text ?? null,
+          };
+        }),
+        labels: {
+          assistantTitle: gt`Attention assistant`,
+          goToSession: gt`Go to session`,
+          summarizing: gt`Summarizing what this session needs…`,
+          summaryFallback: gt`Open the session to see what it needs from you.`,
+          allCaughtUp: gt`All caught up. No sessions currently need your attention.`,
+          hide: gt`Hide`,
+          hideAssistant: gt`Hide assistant`,
+          minimize: gt`Minimize assistant`,
+          dismiss: gt`Dismiss`,
+          close: gt`Close`,
+          previousThread: gt`Previous thread`,
+          nextThread: gt`Next thread`,
+        },
+      }
+    : null;
+  const serializedNativeOverlayState =
+    nativeOverlayState !== null ? JSON.stringify(nativeOverlayState) : null;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes floating assistant state snapshots to the native Electron overlay window
+  useEffect(() => {
+    if (!desktopFloatingAssistant || serializedNativeOverlayState === null) return;
+    const parsed = JSON.parse(serializedNativeOverlayState) as DesktopFloatingAssistantState;
+    void desktopFloatingAssistant.syncState(parsed);
+  }, [desktopFloatingAssistant, serializedNativeOverlayState]);
+
+  if (isNativeOverlay) {
+    return null;
+  }
 
   const hasAttention = items.length > 0;
   const badgeText = items.length > 9 ? "9+" : String(items.length);

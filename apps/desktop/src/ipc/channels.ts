@@ -148,6 +148,13 @@ export const APPLE_SPEECH_AVAILABLE_CHANNEL = "desktop:apple-speech-available";
 export const APPLE_SPEECH_PREPARE_CHANNEL = "desktop:apple-speech-prepare";
 export const APPLE_SPEECH_TRANSCRIBE_CHANNEL = "desktop:apple-speech-transcribe";
 
+export const FLOATING_ASSISTANT_SYNC_STATE_CHANNEL = "desktop:floating-assistant-sync-state";
+export const FLOATING_ASSISTANT_ACTION_CHANNEL = "desktop:floating-assistant-action";
+export const FLOATING_ASSISTANT_OVERLAY_STATE_CHANNEL = "desktop:floating-assistant-overlay-state";
+export const FLOATING_ASSISTANT_OVERLAY_ACTION_CHANNEL =
+  "desktop:floating-assistant-overlay-action";
+export const FLOATING_ASSISTANT_OVERLAY_MOVE_CHANNEL = "desktop:floating-assistant-overlay-move";
+
 export const PREVIEW_RECORDING_INPUT_CHANNEL = "desktop:preview-recording-input";
 
 export const PREVIEW_ANNOTATION_VOICE_EVENT_CHANNEL = "desktop:preview-annotation-voice-event";
