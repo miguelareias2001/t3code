@@ -23,6 +23,8 @@ import * as TextGenerators from "./TextGenerators.ts";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 
 export type {
+  AttentionSummaryGenerationInput,
+  AttentionSummaryGenerationResult,
   BranchNameGenerationInput,
   BranchNameGenerationResult,
   CommitMessageGenerationInput,
@@ -42,6 +44,7 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
+  | "generateAttentionSummary"
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
@@ -174,6 +177,17 @@ export const make = Effect.gen(function* () {
     );
   });
   return TextGeneration.of({
+    generateAttentionSummary: Effect.fn("TextGeneration.generateAttentionSummary")(
+      function (input) {
+        return generate(
+          "generateAttentionSummary",
+          input.modelSelection,
+          input.projectId,
+          (service, modelSelection) =>
+            service.generateAttentionSummary({ ...input, modelSelection }),
+        );
+      },
+    ),
     generateCommitMessage: Effect.fn("TextGeneration.generateCommitMessage")(function (input) {
       return generate(
         "generateCommitMessage",

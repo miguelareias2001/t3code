@@ -552,3 +552,40 @@ export function buildThreadTitlePrompt(input: ThreadTitlePromptInput) {
 
   return { prompt, outputSchema };
 }
+
+export interface AttentionSummaryPromptInput {
+  readonly threadTitle: string;
+  readonly attentionKind: string;
+  readonly context: string;
+  readonly locale?: string | undefined;
+}
+
+export function buildAttentionSummaryPrompt(input: AttentionSummaryPromptInput) {
+  const languageRule = input.locale
+    ? `- Write the summary in the language for locale "${input.locale}".`
+    : "- Write the summary in the same language as the thread context (default to English if unclear).";
+
+  const prompt = [
+    "You summarize what a coding agent session currently needs from the user.",
+    'Return a JSON object with a single key "summary".',
+    "Rules:",
+    "- Write 1 to 2 short, direct sentences (max 220 characters total).",
+    "- State concretely what action, approval, answer, or review the user needs to take.",
+    "- Do not repeat the thread title verbatim or add preamble like 'The agent wants...'.",
+    "- Do not include Markdown formatting, code fences, or bullet points.",
+    languageRule,
+    "",
+    `Thread title: ${input.threadTitle}`,
+    `Attention state: ${input.attentionKind}`,
+    "",
+    "Session context:",
+    limitSection(input.context, 6_000),
+  ].join("\n");
+
+  return {
+    prompt,
+    outputSchema: Schema.Struct({
+      summary: Schema.String,
+    }),
+  };
+}
